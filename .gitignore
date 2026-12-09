@@ -1,0 +1,21 @@
+# Virtual environments
+llm_env/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Datasets
+dataset/
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# IDE
+.vscode/
+.ipynb_checkpoints/

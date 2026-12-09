@@ -1,0 +1,20 @@
+
+Artificial intelligence is a branch of computer science.
+It focuses on developing machines that can perform tasks
+that normally require human intelligence.
+
+Machine learning is a subset of artificial intelligence.
+It enables computers to learn patterns from data and
+make predictions without being explicitly programmed.
+
+Deep learning is a part of machine learning.
+It uses artificial neural networks with multiple layers.
+
+Natural language processing enables computers to
+understand, process, and generate human language.
+
+A transformer is a neural network architecture.
+It uses attention mechanisms to process sequences of data.
+
+Large language models are trained on text datasets.
+They learn language patterns and predict the next token.

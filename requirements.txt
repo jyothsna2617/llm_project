@@ -1,0 +1,11 @@
+
+torch
+numpy
+tokenizers
+tqdm
+transformers
+datasets
+peft
+accelerate
+fastapi
+uvicorn
