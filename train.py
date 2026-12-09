@@ -7,7 +7,10 @@ from tokenizers import Tokenizer
 from model.gpt import AdvancedGPT
 
 
-# 1. Configuration
+# ==========================================
+# 1. CONFIGURATION
+# ==========================================
+
 config = {
     "vocab_size": None,
     "block_size": 64,
@@ -17,6 +20,7 @@ config = {
     "dropout": 0.1
 }
 
+block_size = 64
 batch_size = 4
 grad_accum_steps = 4
 
@@ -30,30 +34,52 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 print("Using device:", device)
 
 
-# 2. Load tokenizer
-tokenizer = Tokenizer.from_file("tokenizer/tokenizer.json")
+# ==========================================
+# 2. LOAD TOKENIZER
+# ==========================================
+
+tokenizer = Tokenizer.from_file(
+    "tokenizer/tokenizer.json"
+)
 
 config["vocab_size"] = tokenizer.get_vocab_size()
 
 print("Vocabulary size:", config["vocab_size"])
 
 
-# 3. Load dataset
-with open("dataset/corpus.txt", "r", encoding="utf-8") as f:
+# ==========================================
+# 3. LOAD DATASET
+# ==========================================
+
+with open(
+    "dataset/corpus.txt",
+    "r",
+    encoding="utf-8"
+) as f:
+
     text = f.read()
 
 print("Dataset loaded successfully!")
 
 
-# 4. Convert text into token IDs
+# ==========================================
+# 4. ENCODE TEXT INTO TOKEN IDS
+# ==========================================
+
 encoded = tokenizer.encode(text).ids
 
-data = torch.tensor(encoded, dtype=torch.long)
+data = torch.tensor(
+    encoded,
+    dtype=torch.long
+)
 
 print("Total tokens:", len(data))
 
 
-# 5. Split into training and validation data
+# ==========================================
+# 5. TRAIN / VALIDATION SPLIT
+# ==========================================
+
 split_index = int(0.9 * len(data))
 
 train_data = data[:split_index]
@@ -63,30 +89,50 @@ print("Training tokens:", len(train_data))
 print("Validation tokens:", len(val_data))
 
 
-# 6. Create batch function
+# ==========================================
+# 6. CREATE BATCH FUNCTION
+# ==========================================
+
 def get_batch(split):
 
     dataset = train_data if split == "train" else val_data
 
+    # Adjust block size for small datasets
+    current_block_size = min(
+        config["block_size"],
+        len(dataset) - 1
+    )
+
+    if current_block_size < 1:
+        raise ValueError(
+            f"{split} dataset must contain at least 2 tokens."
+        )
+
+    # Random starting positions
     ix = torch.randint(
-        len(dataset) - config["block_size"] - 1,
+        len(dataset) - current_block_size,
         (batch_size,)
     )
 
+    # Input sequences
     x = torch.stack([
-        dataset[i:i + config["block_size"]]
+        dataset[i:i + current_block_size]
         for i in ix
     ])
 
+    # Target sequences (next token prediction)
     y = torch.stack([
-        dataset[i + 1:i + config["block_size"] + 1]
+        dataset[i + 1:i + current_block_size + 1]
         for i in ix
     ])
 
     return x.to(device), y.to(device)
 
 
-# 7. Initialize model
+# ==========================================
+# 7. INITIALIZE GPT MODEL
+# ==========================================
+
 model = AdvancedGPT(
     vocab_size=config["vocab_size"],
     block_size=config["block_size"],
@@ -98,20 +144,27 @@ model = AdvancedGPT(
 
 print("GPT model initialized!")
 
-print(
-    "Total parameters:",
-    sum(p.numel() for p in model.parameters())
+total_params = sum(
+    p.numel() for p in model.parameters()
 )
 
+print("Total parameters:", total_params)
 
-# 8. Optimizer
+
+# ==========================================
+# 8. OPTIMIZER
+# ==========================================
+
 optimizer = torch.optim.AdamW(
     model.parameters(),
     lr=learning_rate
 )
 
 
-# 9. Estimate training and validation loss
+# ==========================================
+# 9. ESTIMATE TRAINING AND VALIDATION LOSS
+# ==========================================
+
 @torch.no_grad()
 def estimate_loss():
 
@@ -138,10 +191,13 @@ def estimate_loss():
     return results
 
 
-# 10. Training loop
+# ==========================================
+# 10. TRAINING LOOP
+# ==========================================
+
 for iteration in range(max_iters):
 
-    # Evaluate model
+    # Evaluate model at intervals
     if iteration % eval_interval == 0:
 
         losses = estimate_loss()
@@ -149,9 +205,10 @@ for iteration in range(max_iters):
         print(
             f"Iteration {iteration}: "
             f"Train Loss {losses['train']:.4f}, "
-            f"Val Loss {losses['val']:.4f}"
+            f"Validation Loss {losses['val']:.4f}"
         )
 
+    # Reset gradients
     optimizer.zero_grad(set_to_none=True)
 
     # Gradient accumulation
@@ -165,12 +222,18 @@ for iteration in range(max_iters):
 
         loss.backward()
 
-    # Update model weights
+    # Update weights
     optimizer.step()
 
 
-# 11. Save trained model
-os.makedirs("checkpoints", exist_ok=True)
+# ==========================================
+# 11. SAVE TRAINED MODEL
+# ==========================================
+
+os.makedirs(
+    "checkpoints",
+    exist_ok=True
+)
 
 checkpoint = {
     "model_state": model.state_dict(),
@@ -183,4 +246,7 @@ torch.save(
 )
 
 print("\nTraining completed successfully!")
-print("Model saved at checkpoints/advanced_gpt.pth")
+
+print(
+    "Model saved at checkpoints/advanced_gpt.pth"
+)
